@@ -35,7 +35,15 @@ class QueueSlotImpl(
     override fun getRequester(): String? = requester
     override fun getDefinition(): EventDefinition? = definition
     override fun getStartAt(): Instant = startAt
-    override fun getEndAt(): Instant? = runningEndAt ?: prepared?.endAt
+    override fun getEndAt(): Instant? {
+        runningEndAt?.let { return it }
+        val resolved = prepared ?: return null
+        return if (startAt.isBefore(resolved.startAt)) {
+            startAt.plus(Duration.between(resolved.startAt, resolved.endAt))
+        } else {
+            resolved.endAt
+        }
+    }
     override fun getPrepared(): PreparedEvent? = prepared
     override fun getActive(): ActiveEvent? = active
 
